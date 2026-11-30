@@ -38,20 +38,12 @@ Hinglish. The limit on early searches is a single tunable setting (`MAX_EARLY_SE
 **Cost and scale.** The agent uses only the Python standard library. It needs no GPU, no LLM
 calls and no network access apart from the counted catalogue search. Cost is effectively ₹0 per
 request, and one CPU core handles thousands of requests per second. That makes it cheap enough
-to run on every keystroke or speech-to-text partial result in a live storefront. An optional LLM
-fallback can be called only when the parser is unsure: for example, about 1 in 20 requests at
-roughly $0.0002 per call. It would cover unseen phrasings without changing the latency of the
-common path.
+to run on every keystroke or speech-to-text partial result. An optional LLM fallback, called only
+when the parser is unsure, would add well under ₹0.01 per request.
 
 **Impact.** In voice and chat commerce, results appear while the shopper is still speaking, and
-the agent never shows a wrong product. That matters because a wrong suggestion costs more trust
-than a slow one. The design is transparent and auditable: every commit can be traced to the
-exact words that pinned it down. It is also ready for India's code-mixed shoppers.
+the agent never shows a wrong product. Every commit is auditable: it traces to the exact words that
+pinned it down. It is also ready for India's code-mixed shoppers.
 
-**Next steps (finals).**
-- Calibrate the commit threshold with a statistical guarantee on the wrong-commit rate
-  (Learn-Then-Test on held-out requests).
-- Build a small multilingual tagger (MuRIL) for unseen Hinglish wording.
-- Add a voice demo with streaming speech-to-text (Vosk or faster-whisper) that feeds
-  `observe()` one word at a time.
-- Add an "anticipation" module that predicts the likely rest of the request to commit earlier.
+**Next steps.** Risk-calibrated commit thresholds (Learn-Then-Test), a MuRIL tagger for unseen
+Hinglish, and a streaming voice demo (Vosk/faster-whisper feeding `observe()`).
