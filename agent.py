@@ -15,34 +15,34 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 CATEGORY_SYNONYMS = {
-    "running shoes": ["running trainers", "jogging trainers", "running kicks", "marathon shoes",
+    "running shoes": ["runnrs", "runing shoes", "runing shooz", "running shooz", "running trainers", "jogging trainers", "running kicks", "marathon shoes",
                       "trail shoes", "running shoes", "jogging shoes", "sports shoes", "running shoe", "running sneakers", "runners", "running"],
-    "sneakers": ["plimsolls", "everyday sneakers", "lifestyle shoes", "casual sneakers", "casual trainers", "casual shoes", "canvas shoes", "sneakers", "sneaker",
+    "sneakers": ["sneekers", "snkrs", "trainerz", "plimsolls", "everyday sneakers", "lifestyle shoes", "casual sneakers", "casual trainers", "casual shoes", "canvas shoes", "sneakers", "sneaker",
                  "trainers", "kicks", "keds"],
     "sandals": ["sandals", "sandal", "slides", "sliders", "floaters", "chappalein", "slippers", "chappal", "chappals", "flip flops"],
-    "t-shirts": ["polo tee", "polo", "crew neck tee", "round neck tee", "crew neck", "round neck", "tee shirts", "tee shirt", "t-shirts", "t-shirt", "tshirts", "tshirt", "tees", "tee", "t shirt"],
-    "hoodies": ["hooded top", "pullover hoodie", "pullover", "hooded sweatshirt", "sweat shirt", "zip hoodie", "hoodies", "hoodie", "hoody", "hoddie", "sweatshirt"],
+    "t-shirts": ["t shirts", "tees shirt", "tishirt", "tshirtt", "polo tee", "polo", "crew neck tee", "round neck tee", "crew neck", "round neck", "tee shirts", "tee shirt", "t-shirts", "t-shirt", "tshirts", "tshirt", "tees", "tee", "t shirt"],
+    "hoodies": ["hudi", "huddi", "hoodey", "hooded top", "pullover hoodie", "pullover", "hooded sweatshirt", "sweat shirt", "zip hoodie", "hoodies", "hoodie", "hoody", "hoddie", "sweatshirt"],
     "track pants": ["jogger pants", "tracks", "track pants", "trackpants", "track pant", "joggers", "jogger", "lowers", "lower",
                     "sweatpants", "sweat pants", "trackies", "trackers"],
-    "backpacks": ["daypack", "laptop backpack", "backpacks", "backpack", "bag pack", "bagpack", "rucksack", "haversack", "school bag",
+    "backpacks": ["baagpek", "daypack", "laptop backpack", "backpacks", "backpack", "bag pack", "bagpack", "rucksack", "haversack", "school bag",
                   "laptop bag", "college bag", "bag"],
-    "watches": ["wrist watch", "wristwatch", "watches", "watch", "timepiece", "ghadi"],
-    "caps": ["capp", "sports cap", "caps", "cap", "baseball cap", "snapback", "topi"],
+    "watches": ["vaach", "timepeice", "wrist watch", "wristwatch", "watches", "watch", "timepiece", "ghadi"],
+    "caps": ["kep", "topee", "capp", "sports cap", "caps", "cap", "baseball cap", "snapback", "topi"],
     "kurtas": ["kurtas", "kurta", "kurtha", "kurti"],
-    "headphones": ["cans", "earbuds", "headphones", "headphone", "headsets", "headset", "earphones", "over-ear", "over ear"],
+    "headphones": ["headfons", "hedset", "cans", "earbuds", "headphones", "headphone", "headsets", "headset", "earphones", "over-ear", "over ear"],
     "shirts": ["button down shirt", "button down", "formal shirt", "collared shirt", "shirts", "shirt"],
     "wallets": ["billfold", "wallets", "wallet", "walet", "purse", "batua", "card holder"],
-    "dresses": ["dresses", "dress", "frock", "gown", "one piece", "onepiece"],
-    "jeans": ["dnims", "jeans", "jean", "denims", "denim", "jins"],
-    "jackets": ["jackets", "jacket", "jaket", "windcheater", "bomber jacket", "bomber", "puffer jacket", "puffer"],
+    "dresses": ["gwon", "gwn", "dres", "drss", "dresses", "dress", "frock", "gown", "one piece", "onepiece"],
+    "jeans": ["dnims", "jeens", "jeans", "jean", "denims", "denim", "jins"],
+    "jackets": ["jakit", "coat", "jackets", "jacket", "jaket", "windcheater", "bomber jacket", "bomber", "puffer jacket", "puffer"],
 }
 COLOUR_SYNONYMS = {
-    "navy": ["navy blue", "navy", "nevy", "midnight blue", "dark blue"], "olive": ["olive green", "olive", "army green", "military green", "jaitooni"],
+    "navy": ["navy blue", "navy", "nevi", "navi", "nvy", "neavy", "nevy", "midnight blue", "dark blue"], "olive": ["olive green", "olive", "army green", "military green", "jaitooni"],
     "grey": ["grey", "gray", "slate", "charcoal", "ash", "sleti"], "black": ["jet black", "black", "blak", "kaala", "kaali", "kaale", "kala", "kali", "kale"],
-    "white": ["white", "safed", "safaid", "safeda"], "red": ["reed", "red", "laal", "lal", "crimson", "scarlet"],
-    "blue": ["blu", "bluu", "sky blue", "light blue", "royal blue", "blue", "neela", "neeli", "neele", "nila"], "green": ["green", "greeen", "hara", "hari", "hare", "bottle green", "forest green"],
+    "white": ["snow white", "snowy", "dhavala", "white", "safed", "safaid", "safeda"], "red": ["crimsan", "reed", "red", "laal", "lal", "crimson", "scarlet"],
+    "blue": ["bleu", "cobalt", "sapphire", "blu", "bluu", "sky blue", "light blue", "royal blue", "blue", "neela", "neeli", "neele", "nila"], "green": ["green", "grin", "grean", "jade", "greeen", "hara", "hari", "hare", "bottle green", "forest green"],
     "yellow": ["yeller", "lemon", "yellow", "peela", "peeli", "peele", "mustard"], "brown": ["brown", "bhura", "bhure", "chocolate", "coffee"],
-    "pink": ["blush", "rose pink", "pink", "gulabi", "gulaabi"], "maroon": ["maroon", "wine", "burgundy", "burgandy"], "beige": ["oatmeal", "ecru", "sand", "nude", "beige", "baige", "cream", "khaki"],
+    "pink": ["blush", "rose pink", "pink", "gulabi", "gulaabi"], "maroon": ["maroon", "wine", "burgundy", "burgandy"], "beige": ["beije", "wheatish", "oatmeal", "ecru", "sand", "nude", "beige", "baige", "cream", "khaki"],
     "tan": ["tan", "camel"], "gold": ["gold", "golden", "sunehra", "sona"], "silver": ["silver", "silvr", "chandi", "gunmetal"],
 }
 SIZE_WORDS = {
@@ -51,7 +51,9 @@ SIZE_WORDS = {
     "xtra large": "XL", "xtralarge": "XL", "extra-small": "XS", "x-small": "XS", "xtra small": "XS",
     "xtrasmall": "XS", "medium size": "M",
     "extra large": "XL", "xl": "XL", "large": "L", "medium": "M",
-    "extra small": "XS", "xs": "XS", "small": "S",
+    "extra small": "XS", "x sml": "XS", "x small": "XS", "exta small": "XS", "xtraa small": "XS",
+    "x lrg": "XL", "x large": "XL", "exta large": "XL", "xtraa large": "XL", "extra lrg": "XL",
+    "medum": "M", "medim": "M", "smal": "S", "smalll": "S", "lareg": "L", "lage": "L", "xs": "XS", "small": "S",
 }
 LETTER_SIZES = {"S", "M", "L"}           # only when written in capitals
 NUM_WORDS = {
@@ -62,13 +64,13 @@ NUM_WORDS = {
     "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6,
     "che": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10, "gyarah": 11, "barah": 12,
     "baarah": 12, "terah": 13, "chaudah": 14, "pandrah": 15, "solah": 16, "bees": 20, "pachees": 25,
-    "pachaas": 50,
+    "pachaas": 50, "atthais": 28, "battees": 32, "chauntees": 34, "chhattees": 36,
 }
 HALF_WORDS = {"saadhe": 0.5, "sadhe": 0.5}
 FIXED_WORDS = {"dedh": 1.5, "dhai": 2.5, "dhaai": 2.5, "adhai": 2.5}
 MULT_WORDS = {"hundred": 100, "sau": 100, "thousand": 1000, "tousand": 1000, "hundret": 100, "hazaar": 1000, "hazar": 1000, "k": 1000}
 SIZE_CUES = {"size", "uk", "waist", "us", "number", "no", "sz", "sized", "nambar"}
-CORRECTION_CUES = {"hold", "ruko", "bad", "second", "switch", "should", "oops", "wait", "sorry", "mean", "meant", "actually", "change", "make",
+CORRECTION_CUES = {"maaf", "actuallyy", "hold", "ruko", "bad", "second", "switch", "should", "oops", "wait", "sorry", "mean", "meant", "actually", "change", "make",
                    "no", "nahi", "nahin", "instead", "rather", "hmm", "scratch", "correction",
                    "galti", "galat", "matlab", "mistake", "rehne", "rehnedo"}
 PRICE_CUES = {"under", "below", "within", "max", "budget", "upto", "to", "than", "rs", "around",
@@ -100,7 +102,7 @@ daughter friend school college travel trip gym morning evening winter summer rai
 """.split())
 UNIT_WORDS = {"kids", "minutes", "mins", "years", "yrs", "days", "pairs", "hours", "old", "times",
               "people", "friends", "weeks", "months", "th", "st", "nd", "rd", "am", "pm", "percent"}
-NEGATORS = {"not", "except", "excluding", "without"}
+NEGATORS = {"not", "except", "excluding", "without", "hates", "hate", "avoid"}
 SIZE_ABBREV = {"sm": "S", "sml": "S", "md": "M", "med": "M", "lg": "L", "lrg": "L"}
 LOWER_LETTER_SIZES = {"s": "S", "m": "M", "l": "L", "xl": "XL", "xs": "XS", "xxl": "XXL"}
 
@@ -125,6 +127,16 @@ def norm_tokens(text):
 
 def raw_tokens(text):
     return _tokens(text)
+
+
+def skeleton(word):
+    """A rough sound-alike key: consonants only, with common spelling swaps merged."""
+    w = word.lower()
+    for a, b in (("ph", "f"), ("ck", "k"), ("ce", "se"), ("ci", "si"), ("q", "k"), ("c", "k"),
+                 ("z", "s"), ("w", "v"), ("x", "ks"), ("j", "g"), ("y", "i")):
+        w = w.replace(a, b)
+    w = re.sub(r"[aeiouh]", "", w)
+    return re.sub(r"(.)\1+", r"\1", w)
 
 
 def is_number_token(t):
@@ -157,6 +169,9 @@ class Parser:
             if len(ph) == 1 and len(ph[0]) >= 4 and slot in ("brand", "colour", "category"):
                 self.fuzzy.setdefault(ph[0], (slot, val))
         self.fuzzy_keys = sorted(self.fuzzy)
+        self.skeletons = {}        # consonant skeleton -> vocabulary words ("nevi" ~ "navy")
+        for k in self.fuzzy_keys:
+            self.skeletons.setdefault(skeleton(k), []).append(k)
         self._fz_cache = {}
 
     def _fuzzy(self, tok):
@@ -226,20 +241,43 @@ class Parser:
             is_size = val == int(val) and (not self.valid_sizes or str(int(val)) in self.valid_sizes)
             if near_cue and is_size:
                 found.append((i, "size", str(int(val))))
+            elif 1900 <= val <= 2099 and val == int(val) and i > 0 and \
+                    toks[i - 1] in ("in", "since", "from", "year", "of", "till", "until", "by"):
+                pass                                    # "my last pair from 2019"
             elif val >= 100 and not unit:
                 found.append((i, "max_price", int(val)))
             elif not unit and is_size:
                 bare.append((i, str(int(val))))
             i = j
-        # negation: "not black", "anything but red", "black nahi chahiye" exclude, never set
+        # negation: "not black", "not the beige or white", "anything but red", "she hates pink",
+        # "black nahi", "black ya blue mat dikhana" exclude a value and never set it
+        neg = set()
+        for i, tok in enumerate(toks):
+            if tok in NEGATORS or (tok == "but" and i > 0 and toks[i - 1] in ("anything", "except", "all")):
+                j = i + 1
+                while j < n and toks[j] in ("the", "a", "an", "any", "in", "from", "by", "that", "even"):
+                    j += 1
+                neg.add(j)
+                while j + 2 < n and toks[j + 1] in ("or", "nor", "ya", "and"):
+                    j += 2
+                    neg.add(j)
+            if tok in ("nahi", "nahin", "mat") and i > 0 and not (i + 1 < n and toks[i + 1] in ("nahi", "nahin")) \
+                    and not (i > 1 and toks[i - 1] in ("nahi", "nahin")):
+                j = i - 1
+                while j > 0 and toks[j] in ("bhi", "toh", "wala", "wali", "wale"):
+                    j -= 1
+                neg.add(j)
+                while j - 2 >= 0 and toks[j - 1] in ("ya", "or", "aur"):
+                    j -= 2
+                    neg.add(j)
         keep = []
+        spans = {}
         for pos, slot, val in found:
-            if slot in ("colour", "brand", "category") and pos > 0:
-                prev = toks[pos - 1]
-                if prev in NEGATORS or (prev == "but" and pos > 1 and toks[pos - 2] in ("anything", "except", "all")):
-                    continue
-            if slot in ("colour", "brand") and pos + 2 < n and toks[pos + 1] in ("nahi", "nahin") \
-                    and toks[pos + 2] in ("chahiye", "chaiye", "pasand"):
+            spans.setdefault(pos, (slot, val))
+        for pos, slot, val in found:
+            if slot in ("colour", "brand", "size") and pos in neg:
+                continue
+            if slot == "max_price" and pos in neg:
                 continue
             keep.append((pos, slot, val))
         found = sorted(keep)
