@@ -32,8 +32,7 @@ It relaxes filters only if nothing matches.
 **Results on dev.jsonl (300 requests).** Score **42.8**, against 20.0 for the baseline.
 Accuracy is **100%** (baseline 52.7%), with 2 wrong commits in 300 requests and filter accuracy of
 98–100% on every slot. It uses 1.45 searches per request and takes **0.3 ms per word** on a
-laptop CPU. Every tag scores 100%, including corrections, late constraints and code-mixed
-Hinglish. The limit on early searches is a single tunable setting (`MAX_EARLY_SEARCHES`).
+laptop CPU. The limit on early searches is a single tunable setting (`MAX_EARLY_SEARCHES`).
 
 **Cost and scale.** The agent uses only the Python standard library. It needs no GPU, no LLM
 calls and no network access apart from the counted catalogue search. Cost is effectively ₹0 per
