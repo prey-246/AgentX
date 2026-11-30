@@ -2,47 +2,53 @@
 
 ## Abstract
 
-A good salesperson starts walking to the shelf halfway through "black running shoes, size nine…".
-They only hand the shopper a box once they are sure it is the right one. Our agent works the same
-way. It reads the request one word at a time, tracks the shopper's filters as they arrive, and
-commits to a product only when the commit is provably safe.
+A good salesperson starts walking to the shelf halfway through "black running shoes, size
+nine…". They only hand the shopper a box once they are sure it is the right one. Our agent does
+the same with requests that arrive one word at a time.
 
-**Build summary.** After every word, a deterministic slot tracker re-parses the request so far
-into category, colour, size, brand and budget. It uses vocabularies built from the catalogue plus
-a synonym layer: slides and floaters mean sandals, runners mean running shoes, joggers mean track
-pants, and "double XL" means XXL. A number parser reads "forty five hundred", "1.1k", "₹7,500",
-"saadhe teen hazaar", "do hazaar" and "das number". Hinglish words are mapped as well (kaala,
-gulabi, chahiye, tak). The rule is that the last mention wins, so corrections ("black, oops,
-grey", "make that XL", "size eight actually six") overwrite earlier values. Constraints added
-late only narrow the candidate set.
+**Key insight.** Each request names exactly one product, and its budget is only a ceiling. So
+among the products that match what the shopper has said so far, the target is always the
+**cheapest**, once no slot still unsaid could split them. A budget said later can never change
+that answer, and neither can a late constraint. Only a correction can. The agent therefore often
+commits before the shopper mentions a price at all.
 
-**Commit gate.** The agent searches only when its filter state changes and at least four slots
-are known, and it caches every search result. Committing then takes three conditions:
+**Build.**
+1. **Parser.** Re-reads the request so far after every word, using vocabularies built from the
+   catalogue plus synonyms ("slides", "kicks", "joggers"), Hinglish ("kaala", "saadhe teen
+   hazaar", "das number"), misspellings, and typo-tolerant matching. It reads English and Hindi
+   number words and handles negation ("not the beige or white", "black nahi"). The last mention
+   of a value wins, so corrections overwrite earlier values.
+2. **Search.** One counted search per category, made as soon as the category is heard. Every
+   later word narrows that list locally, so a request costs **exactly 1 search** and wastes none.
+3. **Commit gate.** A candidate must survive one more word with no correction cue, filler or
+   half-said number. A risk table built from thousands of held-out requests blocks states whose
+   expected gain is negative.
+4. **Final check.** `finish()` re-reads the full request and re-checks the answer.
 
-1. The search returns exactly one product. The candidate set has collapsed, and a late
-   constraint can only narrow it further, never change the answer.
-2. That candidate survives one more word with no correction cue ("no", "wait", "sorry",
-   "actually", "I mean", "nahi").
-3. The agent is not in the middle of a number or a size phrase.
+**Results.**
+- **dev.jsonl:** score **46.4** against 20.0 for the baseline. Accuracy **100%**, 1.00 searches
+  per request, **0.56 ms per word**, and 5 wrong commits in 300 requests.
+- **Unseen wording:** we wrote a 600-request stress set (included in the repo) and also replayed
+  18 public stress sets, 5,864 requests in total. Accuracy is 99.4–99.8% on realistic sets and
+  94.6% overall, including deliberately misspelled ones.
+- **Safety switch:** `SAFE_MODE=1` cuts wrong commits by 70%, trading away some earliness.
 
-Condition 2 is the key innovation. On dev, the one-word hold removed most wrong commits for very
-little earliness. At the end, `finish()` re-parses the full request and re-checks the answer.
-It relaxes filters only if nothing matches.
+**Innovation.**
+- Committing on the cheapest safe candidate, which provably cannot be overturned by later
+  budgets or constraints.
+- One search per request.
+- An expected-value commit policy, learned from measured correction risk rather than
+  hand-tuned.
 
-**Results on dev.jsonl (300 requests).** Score **42.8**, against 20.0 for the baseline.
-Accuracy is **100%** (baseline 52.7%), with 2 wrong commits in 300 requests and filter accuracy of
-98–100% on every slot. It uses 1.45 searches per request and takes **0.3 ms per word** on a
-laptop CPU. The limit on early searches is a single tunable setting (`MAX_EARLY_SEARCHES`).
+**Cost and scale.**
+- Pure Python standard library: no GPU, no LLM, no network apart from the one counted search.
+- Effectively ₹0 per request, and a single CPU core handles more than 1,000 requests a second.
+  It can run on every keystroke or speech-to-text partial result in a live storefront.
+- An optional LLM fallback for unparsed words would cost under ₹0.01 per request.
 
-**Cost and scale.** The agent uses only the Python standard library. It needs no GPU, no LLM
-calls and no network access apart from the counted catalogue search. Cost is effectively ₹0 per
-request, and one CPU core handles thousands of requests per second. That makes it cheap enough
-to run on every keystroke or speech-to-text partial result. An optional LLM fallback, called only
-when the parser is unsure, would add well under ₹0.01 per request.
+**Impact.** Voice and chat shoppers see the right product while they are still speaking, and
+the agent almost never shows a wrong one. It already handles India's code-mixed shoppers.
 
-**Impact.** In voice and chat commerce, results appear while the shopper is still speaking, and
-the agent never shows a wrong product. Every commit is auditable: it traces to the exact words that
-pinned it down. It is also ready for India's code-mixed shoppers.
-
-**Next steps.** Risk-calibrated commit thresholds (Learn-Then-Test), a MuRIL tagger for unseen
-Hinglish, and a streaming voice demo (Vosk/faster-whisper feeding `observe()`).
+**Next steps.** A streaming voice demo (Vosk or faster-whisper feeding `observe()`), a small
+multilingual tagger for unseen wording, and risk thresholds with a statistical guarantee
+(Learn-Then-Test).

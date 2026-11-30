@@ -1,10 +1,18 @@
 """Anticipatory shopping agent (team blanc).
 
-Per word: re-parse the prefix into filters (category, colour, size, brand, max_price) with a
-last-mention-wins slot tracker that handles corrections, synonyms, number words and Hinglish.
-Search only when the filter state changes. Commit only when the counted search returns exactly
-one product AND the prefix is in a "safe" state (no number still being spoken, no correction cue
-just heard, no dangling connector). finish() re-parses the full request and checks the answer.
+1. Parser: after every word the prefix is re-read into filters (category, colour, size, brand,
+   max_price): longest-phrase lexicon built from the catalogue plus synonyms, Hinglish and common
+   misspellings, typo-tolerant matching, English/Hindi number words, negation ("not black",
+   "black nahi"), and last-mention-wins so corrections overwrite earlier values.
+2. Search: one counted search per category (the whole category), made as soon as the category is
+   heard; later words narrow that list locally. Normally exactly 1 search per request.
+3. Commit gate: the target is the unique product matching all filters with the budget as a
+   ceiling, so among products matching what has been said it is the CHEAPEST one, provided no
+   unsaid slot could still split them. That "safe candidate" is committed once it survives one
+   more word that is not a correction cue, filler or half-said value, in a state whose measured
+   correction risk is acceptable (see _low_risk; SAFE_MODE / WAIT_PRICE trade earliness for
+   fewer wrong commits).
+4. finish(): re-reads the full request and answers from the category list (no extra search).
 Standard library only.
 """
 import csv
@@ -444,10 +452,37 @@ class Agent:
     def _low_risk(self, f, toks, t):
         b = self._bucket(f, toks, t)
         self.last_bucket = b
+        if self.SAFE_MODE and b[0] == "noprice":
+            return False           # safe mode: commit only once the budget has been stated
         return b not in self.BLOCKED
+
+    SAFE_MODE = 0              # 1 = never commit before the budget is said (fewer wrong commits)
 
     BLOCKED = {("noprice", 1, "corrected"), ("price", 1, "corrected"),
                ("noprice", 2, "corrected"), ("price", 2, "corrected")}
+
+    WAIT_PRICE = 0             # 1 = hold commits while a budget phrase is under way
+
+    PRICE_OPENERS = {"under", "below", "within", "max", "maximum", "budget", "upto", "up", "than",
+                     "rs", "inr", "capped", "costing", "priced", "exceeding", "above", "over", "most",
+                     "around", "tops", "less", "cheaper", "bajat", "price"}
+
+    def _price_open(self, toks):
+        """True from a budget cue until the word after its number: 'under ... thirty five hundred'."""
+        tail = toks[-5:]
+        for k in range(len(tail) - 1, -1, -1):
+            tok = tail[k]
+            if tok in self.PRICE_OPENERS:
+                after = tail[k + 1:]
+                nums = [x for x in after if is_number_token(x)]
+                if not nums:
+                    return True                       # cue said, number not yet
+                # number said: still open until a non-number word follows it
+                return is_number_token(after[-1])
+            if not is_number_token(tok) and tok not in ("not", "more", "the", "of", "a", "to", "at"):
+                if k < len(tail) - 1:
+                    return False
+        return False
 
     # ---------------------------------------------------------------- protocol
     def observe(self, word):
@@ -464,6 +499,8 @@ class Agent:
             return out
 
         settled = not self._value_open(toks, w) and t - self.last_cue > self.CUE_WINDOW
+        if self.WAIT_PRICE and self._price_open(toks):
+            settled = False          # a budget phrase is being said: corrections cluster right after
         pid = self._safe_candidate(f) if settled else None
         if self.cand is not None:
             cpid, basis, t0 = self.cand

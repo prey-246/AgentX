@@ -1,24 +1,65 @@
-# Architecture note: Team blanc
+# Architecture note: Team blanc (TM-BE94BE2B322)
 
 ```
-word ─► Tokeniser (₹/1.1k/7,500 normalisation)
-      ─► Slot tracker: phrase matcher (longest first; catalogue vocab + synonyms + Hinglish)
-                      + number parser (English/Hindi number words, size vs price by cue/magnitude)
-                      + last-mention-wins  ⇒ handles corrections and late constraints
-      ─► filters {category, colour, size, brand, max_price}
-      ─► Search gate: ≥4 slots, filters changed, not mid-number, cue-free, budget MAX_EARLY_SEARCHES
-      ─► tools.search(filters) (cached per filter state)
-      ─► 1 hit? → HOLD one word → still same state & no correction cue → COMMIT
-finish() ─► re-parse full request → search (cached) → relax filters only if empty
+word ─► Tokeniser   ₹/Rs./1.1k/7,500/4500/-  ·  navy-blue → navy blue  ·  2XL → XXL  ·  W30 → waist 30
+     ─► Parser      longest-phrase lexicon (catalogue values + synonyms + Hinglish + misspellings)
+                    → typo-tolerant fallback (difflib, first letter must match, stop-words excluded)
+                    → number parser: English + Hindi ("forty five hundred", "saadhe teen hazaar",
+                      "seven fifty", "do hazaar"); size if next to a size cue and a valid size,
+                      price if ≥ 100 (years and "40 minutes" ignored)
+                    → negation ("not the beige or white", "anything but red", "black nahi")
+                    → last mention wins  ⇒ corrections overwrite, late constraints add
+     ─► filters {category, colour, size, brand, max_price}
+     ─► Search      first time a category is heard: ONE counted search for the whole category
+                    (k = all). Every later word narrows that list locally ⇒ 1.00 searches/request
+     ─► Gate        safe candidate = cheapest product matching the said slots, if no unsaid slot
+                    still splits the field  →  hold 1 word  →  commit unless a correction cue,
+                    filler or half-said value appears, or the state is in a high-risk bucket
+finish() ─► re-read the full request → cheapest match in the category list (relax only if empty)
 ```
 
-Why it is safe:
-- The target is the unique product matching the full filters. If the current filters
-  (a subset of the final ones) already give exactly one product, a late constraint can only
-  narrow the set further, so it cannot change the answer.
-- The only remaining risk is a correction that replaces a value. The one-word hold and the
-  correction-cue lexicon catch the common pattern of a cue arriving right after the value.
+## Why the cheapest-candidate rule is safe
 
-Run: `python evaluate.py --agent agent.py --log dev_outputs.jsonl`
+- The target is the only product that matches every filter, and the budget is a ceiling.
+  So every other product matching the non-budget filters must cost more than the budget,
+  which makes the target the **cheapest** of them.
+- So once each slot that could still split the remaining field has been said, the
+  cheapest product is the target.
+  - A budget said later cannot change that answer, because it only removes more
+    expensive products.
+  - A late constraint also cannot change it, because the remaining products already
+    agree on every unsaid slot.
+- That leaves corrections as the only risk. They are handled in three ways:
+  - the one-word hold;
+  - a 2-word block after any correction cue ("no", "wait", "sorry", "actually", "I mean",
+    "hold on", "scratch that", "nahi", "matlab", "galti", …);
+  - a learned risk table (`_bucket`), built by replaying the agent on held-out request
+    sets. It records the wrong-commit rate and the expected gain for each kind of state.
+    A state is blocked when its expected value is negative.
+- This rule lets the agent commit before the price is said. On dev it often commits
+  earlier than the "earliest" word the kit marks, because that mark waits for the budget.
 
-Dev results are in `dev_score.txt` (score 42.8, accuracy 1.000, 2 wrong commits, 0.3 ms/word).
+## Knobs
+
+| Setting | Effect |
+|---|---|
+| `SAFE_MODE=1` | Commit only after the budget is said. Dev score 42.3, 4 wrong commits. |
+| `WAIT_PRICE=1` | Hold while a budget phrase is being said. Dev score 45.1, 2 wrong commits. |
+| `MAX_SEARCHES` | Cap on searches per request (stretch goal). |
+| `HOLD`, `CUE_WINDOW` | How long to wait after a candidate appears, and after a correction cue. |
+
+## Results
+
+| Set | Score | Accuracy | Wrong commits | Searches |
+|---|---|---|---|---|
+| dev.jsonl (300) | **46.4** (baseline 20.0) | 1.000 | 5 | 1.00 |
+| tests/stress.jsonl (600, our generator, wording not in dev) | 43.3 | 0.998 | 19 | 1.04 |
+| 19 independent stress sets, 5,864 requests | 41.7 | 0.946 | 206 | 1.01 |
+
+Latency is 0.56 ms per word on a laptop CPU, using only the Python standard library.
+
+To run:
+```
+python evaluate.py --agent agent.py --log dev_outputs.jsonl
+python tests/bench.py dev.jsonl tests/stress.jsonl
+```
