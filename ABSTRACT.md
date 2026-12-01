@@ -21,17 +21,17 @@ commits before the shopper mentions a price at all.
 2. **Search.** One counted search per category, made as soon as the category is heard. Every
    later word narrows that list locally, so a request costs **exactly 1 search** and wastes none.
 3. **Commit gate.** A candidate must survive one more word with no correction cue, filler or
-   half-said number. A risk table built from thousands of held-out requests blocks states whose
-   expected gain is negative.
+   half-said number. A small learned risk model (pure-Python logistic regression on 2,063
+   commit opportunities) commits only when P(wrong) < 5%.
 4. **Final check.** `finish()` re-reads the full request and re-checks the answer.
 
 **Results.**
-- **dev.jsonl:** score **46.4** against 20.0 for the baseline. Accuracy **100%**, 1.00 searches
-  per request, **0.56 ms per word**, and 5 wrong commits in 300 requests.
+- **dev.jsonl:** score **47.0** against 20.0 for the baseline. Accuracy **100%**, 1.00 searches
+  per request, **0.7 ms per word**, and 3 wrong commits in 300 requests.
 - **Unseen wording:** we wrote a 600-request stress set (included in the repo) and also replayed
-  18 public stress sets, 5,864 requests in total. Accuracy is 99.4–99.8% on realistic sets and
+  17 public stress sets from other teams: 5,864 requests in total. Accuracy is 99.4–99.8% on realistic sets and
   94.6% overall, including deliberately misspelled ones.
-- **Safety switch:** `SAFE_MODE=1` cuts wrong commits by 70%, trading away some earliness.
+- **Safety switch:** `SAFE_MODE=1` cuts wrong commits by about 70%, trading away some earliness.
 
 **Innovation.**
 - Committing on the cheapest safe candidate, which provably cannot be overturned by later

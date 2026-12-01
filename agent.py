@@ -17,6 +17,8 @@ Standard library only.
 """
 import csv
 import difflib
+import json
+import math
 import re
 from pathlib import Path
 
@@ -349,6 +351,16 @@ class Parser:
 
 
 SLOTS = ("colour", "size", "brand")
+CLOSERS = {"for", "please", "pls", "thanks", "thank", "if", "need", "chahiye", "milega", "hai", "kya",
+           "dikhao", "na", "as", "this", "my", "the", "a", "nothing", "only", "bhai", "ke", "liye",
+           "it", "you", "have", "available", "stock", "office", "gym", "wedding", "gift", "dad",
+           "brother", "mom", "week", "weekend"}
+CONNECTORS = {"and", "also", "in", "from", "by", "oh", "plus", "aur", "or", "with", "of", "colour",
+              "color", "brand", "size", "at", "one", "more", "thing", "btw", "made", "wala", "ka", "ki"}
+GATE_WORDS = CLOSERS | CONNECTORS | {"under", "below", "within", "max", "budget", "up", "not", "less",
+                                     "less", "upto", "around", "rs", "uk", "make", "sure", "it's"}
+HINDI_MARKERS = {"mujhe", "mere", "liye", "chahiye", "dikhao", "milega", "hai", "kya", "wala", "wali",
+                 "tak", "hazaar", "saadhe", "aur", "nahi", "bhai", "ka", "ki", "ke", "number"}
 
 
 def is_numeric(t):
@@ -371,6 +383,7 @@ class Agent:
     that slot. That leaves corrections as the only risk. A candidate must therefore survive one
     more word that is not a correction cue, a filler or a half-said value before it is committed.
     """
+    NO_MODEL = 0               # 1 = ignore gate_weights.json and use the fixed risk table
     HOLD = 1                   # words a safe candidate must survive before it is committed
     CUE_WINDOW = 2             # words after a correction cue during which nothing is committed
     MAX_SEARCHES = 3           # tunable cap on searches per request (stretch goal)
@@ -385,6 +398,11 @@ class Agent:
             if r["size"]:
                 sizes.setdefault(r["category"], set()).add(r["size"])
         self.parser = Parser(sorted({r["brand"] for r in rows}), sizes)
+        self.weights = {}
+        wpath = HERE / "gate_weights.json"
+        if wpath.exists() and not self.NO_MODEL:
+            with open(wpath, encoding="utf-8") as fh:
+                self.weights = json.load(fh)["weights"]
 
     def start(self, request_id):
         self.words = []
@@ -393,6 +411,8 @@ class Agent:
         self.committed = None
         self.last_cue = -10
         self.cand = None           # (product_id, slot basis, word index)
+        self.prev_f, self.last_changed, self.last_changed_at = {}, "none", 0
+        self.events = []
 
     # ---------------------------------------------------------------- helpers
     def _fetch_category(self, cat):
@@ -449,12 +469,55 @@ class Agent:
                 min(unsaid, 2),
                 "corrected" if self.last_cue > 0 else "clean")
 
-    def _low_risk(self, f, toks, t):
+    def _features(self, f, toks, t, w, t0):
+        """What the commit-risk model sees at a moment when a safe candidate could be committed."""
+        word = self.words[-1]
+        prev = self.words[-2] if len(self.words) > 1 else ""
+        unsaid = min(2, sum(1 for s in SLOTS if s not in f))
+        price = int("max_price" in f)
+        if w in CLOSERS:
+            wclass = "closer"
+        elif w in self.PRICE_OPENERS:
+            wclass = "price_cue"
+        elif w in CONNECTORS:
+            wclass = "connector"
+        elif self.last_changed_at == t:
+            wclass = "value"
+        else:
+            wclass = "other"
+        feats = ["bias", f"price={price}", f"unsaid={unsaid}", f"price*unsaid={price}{unsaid}",
+                 f"corrected={int(self.last_cue > 0)}", f"wclass={wclass}",
+                 f"w={w if w in GATE_WORDS else '_'}",
+                 f"prevpunct={prev[-1] if prev and prev[-1] in ',.?!' else '_'}",
+                 f"punct={word[-1] if word[-1] in ',.?!' else '_'}",
+                 f"t={min(t // 3, 6)}", f"held={min(t - t0, 3)}",
+                 f"last={self.last_changed}", f"since_value={min(t - self.last_changed_at, 4)}",
+                 f"hinglish={int(any(x in HINDI_MARKERS for x in toks))}",
+                 f"nslots={len(f)}"]
+        if self.last_cue > 0:
+            feats.append(f"cue_ago={min(t - self.last_cue, 6)}")
+        return feats
+
+    def _risk(self, feats):
+        z = sum(self.weights.get(x, 0.0) for x in feats)
+        return 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, z))))
+
+    def _low_risk(self, f, toks, t, w=None, t0=None):
         b = self._bucket(f, toks, t)
         self.last_bucket = b
         if self.SAFE_MODE and b[0] == "noprice":
             return False           # safe mode: commit only once the budget has been stated
+        if self.weights and w is not None:
+            feats = self._features(f, toks, t, w, t0)
+            self.last_features = feats
+            if self.TRAIN:
+                self.events.append((feats, self.cand[0], t))
+                return False
+            return self._risk(feats) < self.TAU
         return b not in self.BLOCKED
+
+    TAU = 0.05                 # commit only if the model's P(wrong) is below this
+    TRAIN = 0                  # 1 = record every commit opportunity instead of committing
 
     SAFE_MODE = 0              # 1 = never commit before the budget is said (fewer wrong commits)
 
@@ -492,6 +555,10 @@ class Agent:
         if w in CORRECTION_CUES:
             self.last_cue = t
         f, toks = self.parser.parse(" ".join(self.words))
+        for k in ("category", "colour", "size", "brand", "max_price"):
+            if f.get(k) != self.prev_f.get(k):
+                self.last_changed, self.last_changed_at = k, t
+        self.prev_f = f
         out = {"filters": f, "confidence": round(len(f) / 5, 2)}
         if "category" in f:
             self._fetch_category(f["category"])
@@ -508,7 +575,7 @@ class Agent:
                 self.cand = None                             # reading changed: start again
             elif t - self.last_cue <= self.CUE_WINDOW:
                 self.cand = None                             # a correction may be under way
-            elif t - t0 >= self.HOLD and settled and pid == cpid and self._low_risk(f, toks, t):
+            elif t - t0 >= self.HOLD and settled and pid == cpid and self._low_risk(f, toks, t, w, t0):
                 self.committed = cpid
                 out["commit"] = cpid
                 out["confidence"] = 1.0

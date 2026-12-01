@@ -1,0 +1,3 @@
+Team blanc (TM-BE94BE2B322): AgentX Challenge 1, Anticipatory Commerce
+Code repository: https://github.com/prey-246/AgentX
+Run: python evaluate.py --agent agent.py

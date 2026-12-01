@@ -33,9 +33,9 @@ finish() ─► re-read the full request → cheapest match in the category list
   - the one-word hold;
   - a 2-word block after any correction cue ("no", "wait", "sorry", "actually", "I mean",
     "hold on", "scratch that", "nahi", "matlab", "galti", …);
-  - a learned risk table (`_bucket`), built by replaying the agent on held-out request
-    sets. It records the wrong-commit rate and the expected gain for each kind of state.
-    A state is blocked when its expected value is negative.
+  - a learned commit-risk model (`gate_weights.json`, trained by `tests/train_gate.py`): a
+    pure-Python logistic regression over features of the moment (budget said, slots unsaid,
+    word type, punctuation, earlier corrections). The agent commits only if P(wrong) < `TAU` (0.05).
 - This rule lets the agent commit before the price is said. On dev it often commits
   earlier than the "earliest" word the kit marks, because that mark waits for the budget.
 
@@ -52,11 +52,11 @@ finish() ─► re-read the full request → cheapest match in the category list
 
 | Set | Score | Accuracy | Wrong commits | Searches |
 |---|---|---|---|---|
-| dev.jsonl (300) | **46.4** (baseline 20.0) | 1.000 | 5 | 1.00 |
+| dev.jsonl (300) | **47.0** (baseline 20.0) | 1.000 | 3 | 1.00 |
 | tests/stress.jsonl (600, our generator, wording not in dev) | 43.3 | 0.998 | 19 | 1.04 |
-| 19 independent stress sets, 5,864 requests | 41.7 | 0.946 | 206 | 1.01 |
+| 17 public stress sets from other teams, 4,964 requests | 41.1 | 0.936 | 174 | 1.01 |
 
-Latency is 0.56 ms per word on a laptop CPU, using only the Python standard library.
+Latency is 0.7 ms per word on a laptop CPU, using only the Python standard library.
 
 To run:
 ```

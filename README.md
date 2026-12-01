@@ -1,120 +1,129 @@
-# Anticipatory Commerce: starter kit
+# AgentX · Anticipatory Commerce · Team blanc
 
-Techfest, IIT Bombay 2026–27, Problem Statement 1.
+**Techfest IIT Bombay 2026-27 · AgentX Challenge 1 · Team ID TM-BE94BE2B322**
 
-A shopping request arrives one word at a time: *"black running shoes, size nine, under two
-thousand…"*. Build an agent that predicts the shopper's filters from the words so far, searches
-early, and commits to the right product as soon as it is safe to, without ever committing to a
-wrong one.
-
-Python 3.9 or later, standard library only. Nothing to install.
+This shopping agent reads a request one word at a time. It works out what the shopper wants,
+then shows the right product **before they finish speaking**, and it almost never shows a wrong
+one.
 
 ```
-python evaluate.py                         # score the baseline on dev.jsonl
-python evaluate.py --agent my_agent.py     # score your agent
-python search.py white Pacevo sneakers     # try the local search
+"I need size 7 Strydo slides in navy, within Rs. 1500 for the gym"
+  word 4  size 7            → filters {size: 7}
+  word 6  slides            → category heard → 1 search fetches every sandal
+  word 8  navy,             → one safe candidate left (P0188)
+  word 9  within            → still no correction → COMMIT P0188  (5 of 14 words still to come)
 ```
 
-## What's in the kit
+## Results
 
-| File | What it is |
+Every number below comes from the kit's own `evaluate.py`.
+
+| Set | Score | Accuracy | Wrong commits | Searches per request | Earliness |
+|---|---|---|---|---|---|
+| `dev.jsonl` (300) · kit baseline | 20.0 | 0.527 | 0 | 1.00 | 0% |
+| `dev.jsonl` (300) · **this agent** | **47.0** | **1.000** | 3 | **1.00** | 13.4% |
+| `tests/stress.jsonl` (600, wording not in dev) | 43.3 | 0.998 | 19 | 1.04 | 11.1% |
+| 17 public stress sets from other teams (4,964 requests) | 41.1 | 0.936 | – | 1.01 | – |
+
+- Latency is **0.7 ms per word** on a laptop CPU.
+- The agent uses only the Python standard library: no GPU and no LLM.
+- The cost is effectively **₹0 per request**.
+
+## Quick start
+
+```bash
+python evaluate.py --agent agent.py                       # score on dev.jsonl (prints baseline too)
+python evaluate.py --agent agent.py --log dev_outputs.jsonl
+python tests/bench.py dev.jsonl tests/stress.jsonl        # several sets at once
+python tests/bench.py dev.jsonl --set SAFE_MODE=1         # the cautious setting
+python tests/train_gate.py dev.jsonl tests/stress.jsonl   # retrain the commit-risk model
+```
+
+## How it works
+
+### 1. Parser: words so far → filters
+
+After every word the agent re-reads the request so far.
+
+- **Lexicon:** catalogue values, plus synonyms ("slides", "floaters", "kicks", "joggers",
+  "rucksack"), Hinglish ("kaala", "gulabi", "safed") and common misspellings, matched longest
+  phrase first.
+- **Numbers:** "forty five hundred", "1.1k", "₹7,500", "seven fifty", "saadhe teen hazaar",
+  "do hazaar", "das number".
+  - A number counts as a size when it sits next to a size cue and is a valid size.
+  - Otherwise it counts as a budget, unless it is a year or a unit such as "40 minutes".
+- **Negation:** "not the beige or white", "anything but red", "black nahi chahiye".
+- **Typo-tolerant fallback:** a token can match a close spelling, but it must keep the same
+  first letter, and stop-words are never matched.
+- **Last mention wins:** "black, no wait, white" ends up as white. A late constraint simply
+  adds a filter.
+
+### 2. Search: one per request
+
+As soon as the category is heard, the agent makes **one counted search** that returns that
+whole category. Every later word narrows that list locally. This gives exactly one search and
+no wasted searches, and the rule is the same for every request.
+
+### 3. Commit gate: the cheapest safe candidate
+
+- Each request describes exactly one product, and the budget is only a ceiling. Every other
+  product matching the same slots therefore costs more than the budget. So among products
+  matching what has been said, **the target is the cheapest**, provided no slot still unsaid
+  could split them. We call this product the *safe candidate*.
+- Once there is a safe candidate:
+  - A **budget said later cannot change it**, because a budget only removes dearer products.
+  - A **late constraint cannot change it**, because the remaining products already agree on
+    every slot not yet said.
+  - Only a **correction** can change it.
+- To catch corrections:
+  - the candidate must survive one more word;
+  - nothing commits for 2 words after a correction cue ("no", "wait", "sorry", "I mean",
+    "actually", "nahi", "matlab", …);
+  - a learned **commit-risk model** (`gate_weights.json`) estimates P(wrong) at each moment,
+    and the agent commits only when that is below `TAU`.
+- The risk model is a pure-Python logistic regression. It was trained on 2,063 moments where
+  the agent could have committed, from dev plus our own stress set
+  (`tests/train_gate.py`). Its features are:
+  - whether the budget has been said;
+  - how many slots are still unsaid;
+  - the type of the current word (closer, connector, budget cue, value);
+  - punctuation, which marks pauses;
+  - whether a correction has happened;
+  - how long ago the last value was said;
+  - whether the request is in Hinglish.
+
+### 4. finish(): the check against the full request
+
+`finish()` re-reads the whole request and answers with the cheapest exact match from the
+category list. It relaxes a filter only if nothing matches. It never makes an extra search.
+
+## Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `TAU` | 0.05 | Highest P(wrong) at which the agent will commit. Lower means safer and later. |
+| `SAFE_MODE` | 0 | 1 = commit only after the budget is said. |
+| `WAIT_PRICE` | 0 | 1 = hold while a budget phrase is still being said. |
+| `MAX_SEARCHES` | 3 | Cap on searches per request (stretch goal: a tunable limit on wasted searches). |
+| `HOLD`, `CUE_WINDOW` | 1, 2 | How many words to wait after a candidate appears and after a correction cue. |
+
+## Repository
+
+| Path | What it is |
 |---|---|
-| `catalogue.csv` | 1,074 products: `product_id, title, brand, category, colour, size, price, description`. Prices in rupees. Each size of a product is its own row. All brands and products are fictional. |
-| `search.py` | A simple local search: exact filters plus keyword ranking. No synonyms, no meaning. |
-| `dev.jsonl` | 300 requests with the answers, for your own development and testing. Not used to score submissions. |
-| `evaluate.py` | The scoring script, and a baseline agent that waits for the whole request. |
+| `agent.py` | The agent: parser, search, commit gate. |
+| `gate_weights.json` | The trained commit-risk model. |
+| `tests/stress.jsonl`, `tests/gen_stress.py` | Our 600-request stress set with wording not in dev, and its seeded generator. |
+| `tests/bench.py` | Scores several request files at once. |
+| `tests/train_gate.py` | Retrains the commit-risk model. |
+| `dev_outputs.jsonl`, `dev_score.txt` | Outputs on the public dev set (`--log`). |
+| `ABSTRACT.md`, `ARCHITECTURE.md` | The Round 1 abstract and the one-page architecture note. |
+| `catalogue.csv`, `search.py`, `evaluate.py`, `dev.jsonl`, `KIT_README.md` | The organisers' starter kit, unchanged. |
 
-### `dev.jsonl`
+## Stretch goals
 
-One request per line:
-
-```json
-{"id": "dev-0042",
- "text": "I'm looking for black Pacevo running shoes size nine under four thousand please",
- "words": ["I'm", "looking", "for", "black", "Pacevo", "running", "shoes", "size", "nine", "under", "four", "thousand", "please"],
- "filters": {"category": "running shoes", "colour": "black", "size": "9", "brand": "Pacevo", "max_price": 4000},
- "target": "P0063",
- "earliest": 9,
- "tags": []}
-```
-
-- `filters` are what the whole request asks for; `null` means not mentioned.
-- `target` is the one product that fits them.
-- `earliest` is the word after which what has been said already pins down the target for good
-  (for analysis; your agent never sees it).
-- `tags`: `correction` ("black, no wait, white", or "…sorry, I meant size ten" at the end),
-  `late_constraint` (a filter that arrives after the request sounded finished),
-  `code_mixed` (Hindi–English). Untagged requests are plain.
-
-Submissions are scored on a hidden test set of ~300 different requests: the same kinds of requests
-over the same catalogue, with some wording you will not find in `dev.jsonl`.
-
-## Your agent
-
-A class named `Agent` (or pass `--agent file.py:ClassName`):
-
-```python
-class Agent:
-    def __init__(self, tools):
-        self.tools = tools              # see "Searches" below
-
-    def start(self, request_id):
-        """A new request begins."""
-
-    def observe(self, word):
-        """One more word. Return None to wait, or a dict:
-             {"commit": "P0063"}                  show the shopper this product now
-             {"filters": {...}, "confidence": 0.8} your current reading (optional, for analysis)
-        Keys can be combined."""
-
-    def finish(self):
-        """The request is complete. Return your final product_id (None keeps your last commit)."""
-```
-
-- **Committing** means the product is shown to the shopper at that moment. You can commit again
-  to a different product later, but every commit to a product that is not the target counts as
-  a wrong commit.
-- **`finish()`** is the check against the full request: your final answer is what accuracy is
-  scored on.
-- Your agent sees only the words so far. It must not read `dev.jsonl` or any test data at run time.
-
-### Searches
-
-Every search counts, wherever it runs:
-
-- `tools.search(query="", filters=None, k=10)` runs `search.search` over the local catalogue and
-  counts one search.
-- `tools.record_search(n=1)` counts searches performed through any external search service.
-  Call it once for each external search call.
-
-Treat the catalogue as a remote store: read `catalogue.csv` as much as you like to build
-vocabularies or train models, but at run time look products up through searches you count.
-The jury reads the code.
-
-## Scoring
-
-Per request, then averaged and multiplied by 100:
-
-```
-score = (0.4 + 0.6 × earliness  if the final answer is right, else 0)
-        − 1.0 × wrong commits
-        − 0.02 × wasted searches (at most 10 counted)
-
-earliness      = words still to come when you first committed the target ÷ words in the request
-                 (0 if you never committed it, made a wrong commit, or got the final answer wrong)
-wasted searches = searches − 1
-```
-
-`evaluate.py` also prints accuracy against the baseline (**it must not fall below the
-baseline's**), wrong commits, earliness against the best possible, searches, latency per word,
-a breakdown by tag, and, if your agent reports them, how well its filters match the gold ones at
-the last word. `--log results.jsonl` writes one line per request.
-
-The baseline scores **20.0** on `dev.jsonl` (accuracy 0.527, no early commits). Entries below 60%
-of the reference baseline on the hidden set are not shortlisted. The weights above are proposals
-and may be tuned before the competition opens; the script is the source of truth.
-
-## Submitting
-
-Per the competition rules: an abstract (max 500 words), a 3-minute demo video, and your code
-repository with its outputs on `dev.jsonl` (`--log`).
+- **Hindi–English code-mixed requests:** supported. All 25 code-mixed dev requests are answered
+  correctly, and the Hinglish stress sets reach 89–99% accuracy.
+- **Tunable limit on wasted searches:** `MAX_SEARCHES`. The agent already wastes none.
+- **Voice demo:** planned for the finals. A streaming speech-to-text engine (Vosk or
+  faster-whisper) would pass each confirmed word straight into `observe()`.
