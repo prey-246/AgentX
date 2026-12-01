@@ -65,20 +65,31 @@ section. Scroll slowly.
 
 ### 1:55 – 2:35 · Results
 
-**Show:** run this, then point at the summary lines and the by-tag table:
+**Show:** run this command. It takes about 10 seconds and prints two blocks.
 ```
 python evaluate.py --agent agent.py
 ```
+1. **The top block**, the eight lines from `agent` down to `SCORE`. Point at these lines in
+   order as you say them:
+   - `SCORE  47.0  (baseline 20.0)`
+   - `accuracy  1.000  (baseline 0.527)`
+   - `searches/request  1.00  (wasted 0.00)`
+   - `latency  0.71 ms/word`
+   - `wrong commits  3 in 3 requests`
+2. **The "by tag" table** underneath. Point down the `accuracy` column: it reads 1.000 for
+   `code_mixed`, `correction`, `late_constraint` and `plain`.
+
 Then run this:
 ```
 python tests/bench.py dev.jsonl tests/stress.jsonl
 ```
+Point at the second row, `stress.jsonl … accuracy 0.998`.
 
-**Say** (the numbers are filled in from `dev_score.txt`):
+**Say:**
 > "On the public dev set we score 47 against the baseline's 20. Accuracy is 100
 > percent, against 53 for the baseline. Exactly one search per request, under a
-> millisecond per word, and 3 wrong commits in 300 requests. Corrections, late
-> constraints and Hinglish are all at 100 percent accuracy.
+> millisecond per word, and 3 wrong commits in 300 requests. *(move to the by-tag table)*
+> Corrections, late constraints and Hinglish are all at 100 percent accuracy.
 > We didn't want to overfit dev, so we wrote a 600-request stress set with wording dev
 > doesn't use, and also replayed about 5,000 requests from public stress sets: 94
 > percent accuracy across them."
